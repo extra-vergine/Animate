@@ -46,7 +46,7 @@ final class FrameRenderer {
         textureCache = cache
 
         renderer = try RealityRenderer()
-        renderer.cameraSettings.antialiasing = .multiSample4X
+        renderer.cameraSettings.antialiasing = .multisample4X
         renderer.cameraSettings.colorBackground = .color(settings.background.cgColor)
 
         turntable = model.clone(recursive: true)
