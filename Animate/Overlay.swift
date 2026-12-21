@@ -49,7 +49,7 @@ enum Overlay {
     private static let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
 
     /// Dark text on a light background, white text on a dark one.
-    private static func textColor(on background: RGBColor) -> NSColor {
+    private static func textColor(on background: AnimateKit.RGBColor) -> NSColor {
         let luminance = 0.2126 * background.red + 0.7152 * background.green + 0.0722 * background.blue
         return luminance > 0.5 ? NSColor(white: 0.12, alpha: 0.85) : NSColor(white: 1, alpha: 0.9)
     }
