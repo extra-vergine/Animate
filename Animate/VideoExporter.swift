@@ -36,6 +36,7 @@ final class VideoExporter {
             assetWriterInput: video,
             sourcePixelBufferAttributes: FrameRenderer.pixelBufferAttributes(width: format.width, height: format.height))
         writer.add(video)
+        writer.metadata = Self.metadata(for: settings)
 
         var music: MusicWriter?
         if let musicURL = settings.musicURL {
@@ -78,6 +79,22 @@ final class VideoExporter {
         await music?.waitUntilFinished()
         await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? ExportError.writer }
+    }
+
+    /// The movie's file info: the copyright line when it is switched on, and the app that made it.
+    static func metadata(for settings: ExportSettings) -> [AVMetadataItem] {
+        func item(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.identifier = identifier
+            item.value = value as NSString
+            item.extendedLanguageTag = "und"
+            return item
+        }
+        var items = [item(.commonIdentifierSoftware, "Animate")]
+        if settings.copyrightIsShown {
+            items.append(item(.commonIdentifierCopyrights, settings.copyrightText))
+        }
+        return items
     }
 
     enum ExportError: LocalizedError {

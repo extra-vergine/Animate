@@ -154,3 +154,35 @@ final class ExportSettingsTests: XCTestCase {
         XCTAssertEqual(MusicTiming(clipDuration: 2, fade: 1.5).fadeDuration, 1)
     }
 }
+
+final class OverlayTests: XCTestCase {
+    func testOverlayNeedsSwitchAndContent() {
+        var s = ExportSettings()
+        XCTAssertFalse(s.hasOverlay)
+        s.showLogo = true
+        XCTAssertFalse(s.hasOverlay, "no logo file chosen yet")
+        s.logoURL = URL(fileURLWithPath: "/tmp/logo.png")
+        XCTAssertTrue(s.logoIsShown)
+        s.showLogo = false
+        s.showCopyright = true
+        s.copyrightText = "  "
+        XCTAssertFalse(s.hasOverlay, "blank copyright text")
+        s.copyrightText = "© 2026 Capricorn Labs"
+        XCTAssertTrue(s.copyrightIsShown)
+    }
+
+    func testLogoSitsInTheLowerRightAndScalesWithTheFrame() {
+        let big = OverlayLayout.logoBox(frameWidth: 3840, frameHeight: 2160, logoAspect: 2)
+        let small = OverlayLayout.logoBox(frameWidth: 1920, frameHeight: 1080, logoAspect: 2)
+        XCTAssertEqual(big.width, small.width * 2, accuracy: 1e-9)
+        XCTAssertEqual(big.width / big.height, 2, accuracy: 1e-9)
+        XCTAssertEqual(big.x + big.width, 3840 - 2160 * OverlayLayout.marginFraction, accuracy: 1e-9)
+        XCTAssertEqual(big.y, 2160 * OverlayLayout.marginFraction, accuracy: 1e-9)
+    }
+
+    func testVeryWideLogoIsLimited() {
+        let box = OverlayLayout.logoBox(frameWidth: 1920, frameHeight: 1080, logoAspect: 20)
+        XCTAssertEqual(box.width, 1920 * OverlayLayout.logoMaxWidthFraction, accuracy: 1e-9)
+        XCTAssertEqual(box.width / box.height, 20, accuracy: 1e-9)
+    }
+}
