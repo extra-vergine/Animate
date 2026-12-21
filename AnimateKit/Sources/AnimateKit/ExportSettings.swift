@@ -12,9 +12,9 @@ public enum OutputFormat: String, CaseIterable, Identifiable, Codable, Sendable 
 
     public var title: String {
         switch self {
-        case .hevc4K: "HEVC 4K (3840 × 2160)"
-        case .hevc1080p: "HEVC 1080p (1920 × 1080)"
-        case .h264HD: "H.264 1080p (1920 × 1080)"
+        case .hevc4K: "HEVC (H.265) 4K, 3840 × 2160"
+        case .hevc1080p: "HEVC (H.265) 1080p, 1920 × 1080"
+        case .h264HD: "H.264 1080p, 1920 × 1080 (older, plays everywhere)"
         }
     }
 
