@@ -70,7 +70,7 @@ final class AnimateModel: ObservableObject {
     private func settingsChanged(from old: ExportSettings) {
         if old.zUp != settings.zUp, let url = sourceURL {
             open(url)
-        } else if old.motionPath != settings.motionPath || old.background != settings.background {
+        } else if old.motionPath != settings.motionPath || old.background != settings.background || old.loop != settings.loop {
             previewRenderer?.apply(settings)
             refreshPreview()
         }
@@ -87,7 +87,7 @@ final class AnimateModel: ObservableObject {
             repeat {
                 previewPending = false
                 do {
-                    preview = try await renderer.image(t: previewTime)
+                    preview = try await renderer.image(t: settings.pathTime(atClipFraction: previewTime))
                 } catch {
                     errorMessage = error.localizedDescription
                     previewPending = false
@@ -109,7 +109,7 @@ final class AnimateModel: ObservableObject {
                 last = now
                 if t > 1 { t -= 1 }
                 previewTime = t
-                if let image = try? await renderer.image(t: t) { preview = image }
+                if let image = try? await renderer.image(t: settings.pathTime(atClipFraction: t)) { preview = image }
                 try? await Task.sleep(for: .milliseconds(15))
             }
         }

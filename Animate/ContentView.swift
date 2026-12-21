@@ -131,6 +131,10 @@ struct SettingsPane: View {
                     Text(model.settings.motionPath.summary)
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                    Toggle("Loop", isOn: $model.settings.loop)
+                    Text(loopNote)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
                 Section("Music") {
                     Picker("Track", selection: $model.settings.musicURL) {
@@ -174,6 +178,14 @@ struct SettingsPane: View {
             ExportBar()
                 .padding(16)
         }
+    }
+
+    private var loopNote: String {
+        let s = model.settings
+        if !s.loop { return "Plays the path once, from start to end." }
+        return s.motionPath.isCyclic
+            ? "Ends where it starts, so the movie repeats seamlessly."
+            : "Plays the path forward and back, so the movie repeats seamlessly."
     }
 
     private var backgroundColor: Binding<Color> {

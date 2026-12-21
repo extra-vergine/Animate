@@ -62,7 +62,7 @@ final class VideoExporter {
                 var buffer: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer)
                 guard let buffer else { throw ExportError.writer }
-                try await renderer.render(t: settings.time(ofFrame: index), into: buffer)
+                try await renderer.render(t: settings.pathTime(ofFrame: index), into: buffer)
                 let time = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(settings.frameRate))
                 guard adaptor.append(buffer, withPresentationTime: time) else { throw writer.error ?? ExportError.writer }
                 progress(Double(index + 1) / Double(total))

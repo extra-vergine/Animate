@@ -81,25 +81,68 @@ final class ExportSettingsTests: XCTestCase {
         XCTAssertEqual(s.format.height, 2160)
     }
 
-    func testTimeRunsFromZeroToOne() {
+    func testSinglePassRunsTheWholePath() {
         var s = ExportSettings()
-        s.motionPath = .orbit
-        XCTAssertEqual(s.time(ofFrame: 0), 0)
-        XCTAssertEqual(s.time(ofFrame: s.frameCount - 1), 1)
+        s.loop = false
+        for kind in MotionPathKind.allCases {
+            s.motionPath = kind
+            XCTAssertEqual(s.pathTime(ofFrame: 0), 0, "\(kind)")
+            XCTAssertEqual(s.pathTime(ofFrame: s.frameCount - 1), 1, accuracy: 1e-12, "\(kind)")
+        }
     }
 
-    func testTurntableLoopsWithoutARepeatedFrame() {
+    func testCyclicLoopRepeatsWithoutARepeatedFrame() {
         let s = ExportSettings()
-        XCTAssertEqual(s.time(ofFrame: 0), 0)
-        XCTAssertLessThan(s.time(ofFrame: s.frameCount - 1), 1)
-        XCTAssertEqual(s.time(ofFrame: s.frameCount), 1)
+        XCTAssertTrue(s.loop)
+        XCTAssertEqual(s.pathTime(ofFrame: 0), 0)
+        XCTAssertLessThan(s.pathTime(ofFrame: s.frameCount - 1), 1)
+        XCTAssertEqual(s.pathTime(ofFrame: s.frameCount), 1)
+    }
+
+    func testCyclicSinglePassIsEased() {
+        var s = ExportSettings()
+        s.loop = false
+        XCTAssertLessThan(s.pathTime(ofFrame: 1), s.clipFraction(ofFrame: 1) / 2, "starts slowly")
+    }
+
+    func testNonCyclicLoopGoesThereAndBack() {
+        var s = ExportSettings()
+        s.motionPath = .flyOver
+        XCTAssertEqual(s.pathTime(atClipFraction: 0), 0)
+        XCTAssertEqual(s.pathTime(atClipFraction: 0.5), 1)
+        XCTAssertEqual(s.pathTime(atClipFraction: 0.25), s.pathTime(atClipFraction: 0.75), accuracy: 1e-12)
+        // The last frame is close to the start, so frame 0 follows smoothly.
+        XCTAssertLessThan(s.pathTime(ofFrame: s.frameCount - 1), 0.01)
+    }
+
+    func testCyclicPathsEndWhereTheyStart() {
+        for kind in MotionPathKind.allCases where kind.isCyclic {
+            let a = kind.path.pose(at: 0, fieldOfViewDegrees: 30)
+            let b = kind.path.pose(at: 1, fieldOfViewDegrees: 30)
+            XCTAssertEqual((a.position - b.position).length, 0, accuracy: 1e-4, "\(kind)")
+            XCTAssertEqual(sin(a.modelYaw), sin(b.modelYaw), accuracy: 1e-4, "\(kind)")
+        }
+    }
+
+    func testNonCyclicPathsMove() {
+        for kind in MotionPathKind.allCases where !kind.isCyclic {
+            let a = kind.path.pose(at: 0, fieldOfViewDegrees: 30)
+            let b = kind.path.pose(at: 1, fieldOfViewDegrees: 30)
+            XCTAssertGreaterThan((a.position - b.position).length, 0.5, "\(kind)")
+        }
+    }
+
+    func testTopDownTiltStartsAbove() {
+        let start = TopDownTiltPath().pose(at: 0, fieldOfViewDegrees: 30)
+        XCTAssertGreaterThan(start.position.y, 0.99 * start.position.length)
     }
 
     func testSettingsRoundTripAsJSON() throws {
         var s = ExportSettings()
         s.duration = 12
         s.frameRate = 60
-        s.motionPath = .flyOver
+        s.motionPath = .heroReveal
+        s.loop = false
         s.musicURL = URL(fileURLWithPath: "/tmp/track.m4a")
         let data = try JSONEncoder().encode(s)
         XCTAssertEqual(try JSONDecoder().decode(ExportSettings.self, from: data), s)

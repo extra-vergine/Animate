@@ -54,6 +54,9 @@ public struct ExportSettings: Codable, Equatable, Sendable {
     public var musicURL: URL?
     public var musicFadeOut: Double = 1.5
     public var background: RGBColor = .studioGray
+    /// Loop on: the clip ends where it starts, so it can repeat seamlessly (cyclic paths repeat,
+    /// the others play forward and back). Loop off: the path plays once, start to end.
+    public var loop: Bool = true
     /// Turn the model upright for files exported Z-up (rotates -90° about X).
     public var zUp: Bool = false
 
@@ -65,11 +68,27 @@ public struct ExportSettings: Codable, Equatable, Sendable {
     /// Number of frames to render; at least two so t runs from 0 to 1.
     public var frameCount: Int { max(2, Int((duration * Double(frameRate)).rounded())) }
 
-    /// Normalized time of frame `index`, 0 for the first frame and 1 for the last.
-    /// A turntable ends one frame short of a full turn so the clip loops without a repeated frame.
-    public func time(ofFrame index: Int) -> Double {
-        if motionPath == .turntable { return Double(index) / Double(frameCount) }
-        return Double(index) / Double(frameCount - 1)
+    /// Where frame `index` sits in the clip, 0...1. A looping clip stops one frame short of 1,
+    /// because frame 0 follows it, so no frame is shown twice.
+    public func clipFraction(ofFrame index: Int) -> Double {
+        loop ? Double(index) / Double(frameCount) : Double(index) / Double(frameCount - 1)
+    }
+
+    /// Time on the motion path, 0...1, at a point of the clip, 0...1.
+    public func pathTime(atClipFraction u: Double) -> Double {
+        let u = min(max(u, 0), 1)
+        switch (loop, motionPath.isCyclic) {
+        case (true, true): return u
+        // A cyclic path played once speeds up and slows down instead of starting at full speed.
+        case (false, true): return Easing.inOut(u)
+        // Forward, then back: the non-cyclic paths are eased, so the turn is smooth.
+        case (true, false): return u < 0.5 ? 2 * u : 2 - 2 * u
+        case (false, false): return u
+        }
+    }
+
+    public func pathTime(ofFrame index: Int) -> Double {
+        pathTime(atClipFraction: clipFraction(ofFrame: index))
     }
 }
 
