@@ -2,7 +2,7 @@
 
 A personal macOS app (Swift/SwiftUI) that turns a USD model, such as a PCB exported from Inspector or an
 enclosure, into a short product video. Drop a `.usdz`, `.usd`, `.usda` or `.usdc` file, pick the duration,
-motion path, music and output format, and export. Default output: HEVC 4K (3840 × 2160) at 30 fps.
+motion path, music and output format, and export. Default output: HEVC (H.265) 4K (3840 × 2160) at 30 fps.
 
 Frames are rendered offline, one at a time, with RealityKit and fed straight into the hardware HEVC encoder,
 so every frame is clean however fast the Mac is.
@@ -11,7 +11,7 @@ so every frame is clean however fast the Mac is.
 
 - `Animate.xcodeproj`: the Mac app project (open it in Xcode, scheme Animate, ⌘R).
 - `Animate/`: the SwiftUI app: drop zone, preview, settings, renderer and exporter.
-- `AnimateKit/`: a Swift package with the motion paths (turntable, orbit, fly-over), export settings and
+- `AnimateKit/`: a Swift package with the motion paths (turntable, orbit, pendulum, fly-over, hero reveal, top-down tilt, spiral rise), export settings and
   timing, with tests. Foundation only, so it also builds on Linux.
 - `Support/Info.plist`: Info.plist additions (USD document types).
 
@@ -23,8 +23,8 @@ swift test
 ## Using the app
 
 - Drop a USD file on the window or the Dock icon, or File › Open (⌘O).
-- Settings on the right: duration (3 to 60 s), motion path, music (none, a built-in track, a track from the
-  music folder set in Settings, or any file), format (HEVC 4K, HEVC 1080p, H.264 1080p), frame rate (30 or
+- Settings on the right: duration (3 to 60 s), motion path, Loop (on: the movie ends where it starts and repeats seamlessly; off: the path plays once), music (none, a built-in track, a track from the
+  music folder set in Settings, or any file), format (HEVC (H.265) 4K, HEVC (H.265) 1080p, or the older H.264 1080p), frame rate (30 or
   60 fps), background color, and "File is Z-up" for CAD files that lie on their back.
 - The preview on the left renders with the same renderer as the export; drag the slider or press Play.
 - Export Movie… (⌘E) asks where to save, renders every frame and shows the movie in Finder.

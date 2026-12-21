@@ -53,7 +53,11 @@ public enum Framing {
 public enum MotionPathKind: String, CaseIterable, Identifiable, Codable, Sendable {
     case turntable
     case orbit
+    case pendulum
     case flyOver
+    case heroReveal
+    case topDownTilt
+    case spiralRise
 
     public var id: String { rawValue }
 
@@ -61,15 +65,32 @@ public enum MotionPathKind: String, CaseIterable, Identifiable, Codable, Sendabl
         switch self {
         case .turntable: "Turntable"
         case .orbit: "Orbit"
+        case .pendulum: "Pendulum"
         case .flyOver: "Fly-over"
+        case .heroReveal: "Hero reveal"
+        case .topDownTilt: "Top-down tilt"
+        case .spiralRise: "Spiral rise"
         }
     }
 
     public var summary: String {
         switch self {
-        case .turntable: "The model turns once while the camera stays still. Loops seamlessly."
+        case .turntable: "The model turns once while the camera stays still."
         case .orbit: "The camera circles the model once, rising a little halfway."
+        case .pendulum: "The camera swings gently left and right in front of the model."
         case .flyOver: "The camera sweeps low across the model from corner to corner."
+        case .heroReveal: "Starts close on a detail, then pulls back and rises to the full view."
+        case .topDownTilt: "Starts straight above like a layout plot, then tilts down into 3D."
+        case .spiralRise: "The camera circles once while rising from the side to high above."
+        }
+    }
+
+    /// A cyclic path ends where it starts, so it loops by simply repeating. The others loop
+    /// by playing forward and then back.
+    public var isCyclic: Bool {
+        switch self {
+        case .turntable, .orbit, .pendulum: true
+        case .flyOver, .heroReveal, .topDownTilt, .spiralRise: false
         }
     }
 
@@ -77,10 +98,23 @@ public enum MotionPathKind: String, CaseIterable, Identifiable, Codable, Sendabl
         switch self {
         case .turntable: TurntablePath()
         case .orbit: OrbitPath()
+        case .pendulum: PendulumPath()
         case .flyOver: FlyOverPath()
+        case .heroReveal: HeroRevealPath()
+        case .topDownTilt: TopDownTiltPath()
+        case .spiralRise: SpiralRisePath()
         }
     }
 }
+
+/// A camera position on a sphere around the model: azimuth 0 looks from the front (+Z),
+/// positive azimuth moves to the right, elevation 0 is level and 90 is straight above.
+func spherical(distance d: Float, azimuthDegrees: Float, elevationDegrees: Float) -> Vec3 {
+    let a = radians(azimuthDegrees), e = radians(elevationDegrees)
+    return Vec3(d * cos(e) * sin(a), d * sin(e), d * cos(e) * cos(a))
+}
+
+func mix(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
 
 /// Fixed camera, the model turns 360° at constant speed so the clip loops.
 public struct TurntablePath: MotionPath {
@@ -128,5 +162,65 @@ public struct FlyOverPath: MotionPath {
         let u = (s * 2 - 1) * 0.9 * d
         let position = along * u + side * (0.45 * d) + Vec3(0, 0.55 * d, 0)
         return CameraPose(position: position, target: along * (u * 0.25))
+    }
+}
+
+/// The camera swings 40° to each side of a front three-quarter view and back, once per clip.
+public struct PendulumPath: MotionPath {
+    public var swingDegrees: Float = 40
+    public var elevationDegrees: Float = 25
+
+    public init() {}
+
+    public func pose(at t: Double, fieldOfViewDegrees: Float) -> CameraPose {
+        let d = Framing.distance(fieldOfViewDegrees: fieldOfViewDegrees)
+        let azimuth = swingDegrees * sin(Float(t) * 2 * .pi)
+        return CameraPose(position: spherical(distance: d, azimuthDegrees: azimuth, elevationDegrees: elevationDegrees),
+                          target: .zero)
+    }
+}
+
+/// Starts close and low on a detail at the front right, then pulls back and rises to a full
+/// three-quarter view.
+public struct HeroRevealPath: MotionPath {
+    public init() {}
+
+    public func pose(at t: Double, fieldOfViewDegrees: Float) -> CameraPose {
+        let d = Framing.distance(fieldOfViewDegrees: fieldOfViewDegrees)
+        let s = Float(Easing.inOut(t))
+        let detail = Vec3(0.35, 0, 0.35)
+        let target = detail * (1 - s)
+        let position = target + spherical(distance: d * mix(0.55, 1, s),
+                                          azimuthDegrees: mix(15, 35, s),
+                                          elevationDegrees: mix(10, 30, s))
+        return CameraPose(position: position, target: target)
+    }
+}
+
+/// Starts looking straight down at the model, like a board layout plot, then tilts down into
+/// a perspective three-quarter view.
+public struct TopDownTiltPath: MotionPath {
+    public init() {}
+
+    public func pose(at t: Double, fieldOfViewDegrees: Float) -> CameraPose {
+        let d = Framing.distance(fieldOfViewDegrees: fieldOfViewDegrees)
+        let s = Float(Easing.inOut(t))
+        return CameraPose(position: spherical(distance: d, azimuthDegrees: mix(0, 30, s),
+                                              elevationDegrees: mix(89, 25, s)),
+                          target: .zero)
+    }
+}
+
+/// The camera circles once while rising from 10° to 60° and moving a little closer.
+public struct SpiralRisePath: MotionPath {
+    public init() {}
+
+    public func pose(at t: Double, fieldOfViewDegrees: Float) -> CameraPose {
+        let d = Framing.distance(fieldOfViewDegrees: fieldOfViewDegrees)
+        let s = Float(Easing.inOut(t))
+        return CameraPose(position: spherical(distance: d * mix(1.15, 0.85, s),
+                                              azimuthDegrees: 360 * s,
+                                              elevationDegrees: mix(10, 60, s)),
+                          target: .zero)
     }
 }
