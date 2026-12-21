@@ -50,7 +50,7 @@ final class FrameRenderer {
 
         renderer = try RealityRenderer()
         renderer.cameraSettings.antialiasing = .multisample4X
-        renderer.cameraSettings.colorBackground = .color(settings.background.cgColor)
+        renderer.cameraSettings.colorBackground = .color(Self.backgroundColor(for: settings))
 
         turntable = model.clone(recursive: true)
         renderer.entities.append(turntable)
@@ -67,7 +67,7 @@ final class FrameRenderer {
     func apply(_ settings: ExportSettings) {
         path = settings.motionPath.path
         overlay = Overlay.makeImage(settings: settings, width: width, height: height)
-        renderer.cameraSettings.colorBackground = .color(settings.background.cgColor)
+        renderer.cameraSettings.colorBackground = .color(Self.backgroundColor(for: settings))
     }
 
     /// Renders the frame at normalized time t into a BGRA pixel buffer of this renderer's size.
@@ -140,6 +140,11 @@ final class FrameRenderer {
             light(1200, from: Vec3(2.5, 0.5, 0)), // fill, right
             light(1800, from: Vec3(0, 3, -6)),    // rim, behind and above
         ]
+    }
+
+    /// The color behind the model, or fully transparent for HEVC with alpha.
+    private static func backgroundColor(for settings: ExportSettings) -> CGColor {
+        settings.isTransparent ? CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0) : settings.background.cgColor
     }
 
     static func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {

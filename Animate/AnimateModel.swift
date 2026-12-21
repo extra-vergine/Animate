@@ -167,10 +167,15 @@ final class AnimateModel: ObservableObject {
         guard let model, !isExporting else { return }
         stopPlaying()
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.quickTimeMovie, .mpeg4Movie]
+        let container = settings.effectiveContainer
+        panel.allowedContentTypes = [container == .mov ? .quickTimeMovie : .mpeg4Movie]
         let name = sourceURL?.deletingPathExtension().lastPathComponent ?? "Animation"
-        panel.nameFieldStringValue = "\(name) \(settings.motionPath.title).mov"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        panel.nameFieldStringValue = "\(name) \(settings.motionPath.title).\(container.fileExtension)"
+        guard panel.runModal() == .OK, var url = panel.url else { return }
+        // The switch decides the container, so the file name always gets the matching ending.
+        if url.pathExtension.lowercased() != container.fileExtension {
+            url = url.deletingPathExtension().appendingPathExtension(container.fileExtension)
+        }
 
         let exporter = VideoExporter()
         self.exporter = exporter

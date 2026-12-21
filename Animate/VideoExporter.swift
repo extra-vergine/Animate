@@ -1,5 +1,6 @@
 import AnimateKit
 import AVFoundation
+import VideoToolbox
 import RealityKit
 
 /// Renders every frame offline and writes them, with the music, to an HEVC (or H.264) movie.
@@ -14,10 +15,10 @@ final class VideoExporter {
                 progress: (Double) -> Void) async throws {
         let format = settings.format
         try? FileManager.default.removeItem(at: url)
-        let writer = try AVAssetWriter(outputURL: url, fileType: url.pathExtension.lowercased() == "mp4" ? .mp4 : .mov)
+        let writer = try AVAssetWriter(outputURL: url, fileType: settings.effectiveContainer == .mp4 ? .mp4 : .mov)
 
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: format.codec == .hevc ? AVVideoCodecType.hevc : AVVideoCodecType.h264,
+            AVVideoCodecKey: Self.codec(for: settings),
             AVVideoWidthKey: format.width,
             AVVideoHeightKey: format.height,
             AVVideoColorPropertiesKey: [
@@ -25,11 +26,7 @@ final class VideoExporter {
                 AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
                 AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
             ],
-            AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: format.bitRate(frameRate: settings.frameRate),
-                AVVideoExpectedSourceFrameRateKey: settings.frameRate,
-                AVVideoMaxKeyFrameIntervalKey: settings.frameRate * 2,
-            ],
+            AVVideoCompressionPropertiesKey: Self.compression(for: settings),
         ])
         video.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
@@ -79,6 +76,24 @@ final class VideoExporter {
         await music?.waitUntilFinished()
         await writer.finishWriting()
         guard writer.status == .completed else { throw writer.error ?? ExportError.writer }
+    }
+
+    static func codec(for settings: ExportSettings) -> AVVideoCodecType {
+        if settings.isTransparent { return .hevcWithAlpha }
+        return settings.format.codec == .hevc ? .hevc : .h264
+    }
+
+    static func compression(for settings: ExportSettings) -> [String: Any] {
+        var properties: [String: Any] = [
+            AVVideoAverageBitRateKey: settings.format.bitRate(frameRate: settings.frameRate),
+            AVVideoExpectedSourceFrameRateKey: settings.frameRate,
+            AVVideoMaxKeyFrameIntervalKey: settings.frameRate * 2,
+        ]
+        if settings.isTransparent {
+            // Quality of the alpha channel, 0...1; edges of PCB parts stay clean at 0.9.
+            properties[kVTCompressionPropertyKey_TargetQualityForAlpha as String] = 0.9
+        }
+        return properties
     }
 
     /// The movie's file info: the copyright line when it is switched on, and the app that made it.

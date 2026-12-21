@@ -26,6 +26,9 @@ swift test
 - Settings on the right: duration (3 to 60 s), motion path, Loop (on: the movie ends where it starts and repeats seamlessly; off: the path plays once), music (none, a built-in track, a track from the
   music folder set in Settings, or any file), format (HEVC (H.265) 4K, HEVC (H.265) 1080p, or the older H.264 1080p), frame rate (30 or
   60 fps), background color, and "File is Z-up" for CAD files that lie on their back.
+- Container: .mp4 (plays everywhere) or .mov (QuickTime, best for Final Cut Pro and Keynote). With
+  "Transparent background" on (HEVC only), the movie is always a .mov, because only .mov keeps HEVC's
+  transparency.
 - Metadata: a Logo switch (pick a PNG, PDF or SVG; it sits in the lower right corner) and a Copyright
   switch with its text (lower left corner, also written into the movie's copyright field). Both choices are
   remembered between launches.

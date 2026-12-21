@@ -77,6 +77,10 @@ struct PreviewPane: View {
         VStack(spacing: 12) {
             ZStack {
                 Color(nsColor: .underPageBackgroundColor)
+                if model.settings.isTransparent {
+                    Checkerboard()
+                        .aspectRatio(16 / 9, contentMode: .fit)
+                }
                 if let image = model.preview {
                     Image(decorative: image, scale: 1)
                         .resizable()
@@ -190,7 +194,18 @@ struct SettingsPane: View {
                     Picker("Frame rate", selection: $model.settings.frameRate) {
                         ForEach(ExportSettings.frameRates, id: \.self) { Text("\($0) fps").tag($0) }
                     }
-                    ColorPicker("Background", selection: backgroundColor, supportsOpacity: false)
+                    Picker("Container", selection: $model.settings.container) {
+                        ForEach(Container.allCases) { Text($0.title).tag($0) }
+                    }
+                    .disabled(model.settings.isTransparent)
+                    Toggle("Transparent background", isOn: $model.settings.transparentBackground)
+                        .disabled(!model.settings.canBeTransparent)
+                    if !model.settings.isTransparent {
+                        ColorPicker("Background", selection: backgroundColor, supportsOpacity: false)
+                    }
+                    Text(outputNote)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                     Toggle("File is Z-up (turn upright)", isOn: $model.settings.zUp)
                 }
             }
@@ -199,6 +214,19 @@ struct SettingsPane: View {
             ExportBar()
                 .padding(16)
         }
+    }
+
+    private var outputNote: String {
+        let s = model.settings
+        if s.isTransparent {
+            return "HEVC with transparency is saved as a .mov, the only container that keeps the transparency. Final Cut Pro, Motion and Keynote read it directly."
+        }
+        if s.transparentBackground && !s.canBeTransparent {
+            return "H.264 has no transparency. Pick an HEVC (H.265) format for a transparent background."
+        }
+        return s.container == .mp4
+            ? ".mp4 plays everywhere: web pages, Windows, Android and social media."
+            : ".mov is Apple's QuickTime format, best for Final Cut Pro and Keynote."
     }
 
     private var loopNote: String {
@@ -282,6 +310,22 @@ struct SettingsView: View {
         panel.canChooseFiles = false
         if panel.runModal() == .OK, let url = panel.url {
             musicFolder = url.path
+        }
+    }
+}
+
+/// Gray and white squares behind a transparent preview, as in image editors.
+struct Checkerboard: View {
+    var body: some View {
+        Canvas { context, size in
+            let square: CGFloat = 12
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white))
+            for row in 0..<Int(size.height / square) + 1 {
+                for column in 0..<Int(size.width / square) + 1 where (row + column) % 2 == 0 {
+                    let rect = CGRect(x: CGFloat(column) * square, y: CGFloat(row) * square, width: square, height: square)
+                    context.fill(Path(rect), with: .color(Color(white: 0.85)))
+                }
+            }
         }
     }
 }

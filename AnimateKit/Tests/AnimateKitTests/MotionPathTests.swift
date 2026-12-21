@@ -186,3 +186,32 @@ final class OverlayTests: XCTestCase {
         XCTAssertEqual(box.width / box.height, 20, accuracy: 1e-9)
     }
 }
+
+final class ContainerTests: XCTestCase {
+    func testDefaultIsAnOpaqueMP4() {
+        let s = ExportSettings()
+        XCTAssertFalse(s.isTransparent)
+        XCTAssertEqual(s.effectiveContainer, .mp4)
+    }
+
+    func testTransparentHEVCAlwaysGoesIntoAMov() {
+        var s = ExportSettings()
+        s.container = .mp4
+        s.transparentBackground = true
+        XCTAssertTrue(s.isTransparent)
+        XCTAssertEqual(s.effectiveContainer, .mov)
+        s.format = .hevc1080p
+        XCTAssertEqual(s.effectiveContainer, .mov)
+    }
+
+    func testH264IsNeverTransparent() {
+        var s = ExportSettings()
+        s.transparentBackground = true
+        s.format = .h264HD
+        XCTAssertFalse(s.canBeTransparent)
+        XCTAssertFalse(s.isTransparent)
+        XCTAssertEqual(s.effectiveContainer, .mp4)
+        s.container = .mov
+        XCTAssertEqual(s.effectiveContainer, .mov)
+    }
+}
