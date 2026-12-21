@@ -29,6 +29,18 @@ public enum OutputFormat: String, CaseIterable, Identifiable, Codable, Sendable 
     }
 }
 
+/// The file wrapper around the video. The video inside is the same; only where it plays differs.
+public enum Container: String, CaseIterable, Identifiable, Codable, Sendable {
+    /// Apple's QuickTime movie. Needed for HEVC with transparency; best for Final Cut and Keynote.
+    case mov
+    /// The standard MPEG-4 file. Plays everywhere: web pages, Windows, Android, social media.
+    case mp4
+
+    public var id: String { rawValue }
+    public var fileExtension: String { rawValue }
+    public var title: String { self == .mov ? ".mov (QuickTime)" : ".mp4 (plays everywhere)" }
+}
+
 public struct RGBColor: Codable, Equatable, Sendable {
     public var red: Double
     public var green: Double
@@ -54,6 +66,10 @@ public struct ExportSettings: Codable, Equatable, Sendable {
     public var musicURL: URL?
     public var musicFadeOut: Double = 1.5
     public var background: RGBColor = .studioGray
+    /// Transparent background instead of the color: HEVC with alpha, only in a .mov.
+    public var transparentBackground: Bool = false
+    /// The container chosen with the switch; see `effectiveContainer`.
+    public var container: Container = .mp4
     /// Loop on: the clip ends where it starts, so it can repeat seamlessly (cyclic paths repeat,
     /// the others play forward and back). Loop off: the path plays once, start to end.
     public var loop: Bool = true
@@ -68,6 +84,14 @@ public struct ExportSettings: Codable, Equatable, Sendable {
     public var zUp: Bool = false
 
     public static let frameRates = [30, 60]
+
+    /// Only HEVC carries transparency; H.264 has no alpha channel.
+    public var canBeTransparent: Bool { format.codec == .hevc }
+    public var isTransparent: Bool { transparentBackground && canBeTransparent }
+
+    /// The container actually written: HEVC with transparency always goes into a .mov,
+    /// because an .mp4 cannot carry the alpha channel.
+    public var effectiveContainer: Container { isTransparent ? .mov : container }
 
     /// True when something is drawn over the rendered frames.
     public var hasOverlay: Bool { logoIsShown || copyrightIsShown }
