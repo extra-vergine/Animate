@@ -26,6 +26,9 @@ swift test
 - Settings on the right: duration (3 to 60 s), motion path, Loop (on: the movie ends where it starts and repeats seamlessly; off: the path plays once), music (none, a built-in track, a track from the
   music folder set in Settings, or any file), format (HEVC (H.265) 4K, HEVC (H.265) 1080p, or the older H.264 1080p), frame rate (30 or
   60 fps), background color, and "File is Z-up" for CAD files that lie on their back.
+- Metadata: a Logo switch (pick a PNG, PDF or SVG; it sits in the lower right corner) and a Copyright
+  switch with its text (lower left corner, also written into the movie's copyright field). Both choices are
+  remembered between launches.
 - The preview on the left renders with the same renderer as the export; drag the slider or press Play.
 - Export Movie… (⌘E) asks where to save, renders every frame and shows the movie in Finder.
 

@@ -22,6 +22,8 @@ final class FrameRenderer {
     private let colorTexture: MTLTexture
     private let textureCache: CVMetalTextureCache
     private var path: any MotionPath
+    /// Logo and copyright, drawn over each frame; nil when both are off.
+    private var overlay: CGImage?
 
     init(model: Entity, width: Int, height: Int, settings: ExportSettings) throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
@@ -32,6 +34,7 @@ final class FrameRenderer {
         self.width = width
         self.height = height
         path = settings.motionPath.path
+        overlay = Overlay.makeImage(settings: settings, width: width, height: height)
 
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
@@ -60,9 +63,10 @@ final class FrameRenderer {
         renderer.activeCamera = camera
     }
 
-    /// Background and motion path can change between previews without reloading the model.
+    /// Background, motion path and overlay can change between previews without reloading the model.
     func apply(_ settings: ExportSettings) {
         path = settings.motionPath.path
+        overlay = Overlay.makeImage(settings: settings, width: width, height: height)
         renderer.cameraSettings.colorBackground = .color(settings.background.cgColor)
     }
 
@@ -91,6 +95,7 @@ final class FrameRenderer {
             commands.commit()
         }
         withExtendedLifetime(cvTexture) {}
+        if let overlay { Overlay.draw(overlay, into: pixelBuffer) }
     }
 
     /// A still of the frame at time t, for the preview.

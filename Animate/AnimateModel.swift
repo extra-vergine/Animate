@@ -33,6 +33,42 @@ final class AnimateModel: ObservableObject {
 
     static let previewSize = (width: 1280, height: 720)
 
+    /// The metadata choices are remembered between launches.
+    private enum Keys {
+        static let showLogo = "showLogo", logoPath = "logoPath"
+        static let showCopyright = "showCopyright", copyrightText = "copyrightText"
+    }
+
+    init() {
+        let defaults = UserDefaults.standard
+        var s = ExportSettings()
+        s.showLogo = defaults.bool(forKey: Keys.showLogo)
+        if let path = defaults.string(forKey: Keys.logoPath), !path.isEmpty {
+            s.logoURL = URL(fileURLWithPath: path)
+        }
+        s.showCopyright = defaults.bool(forKey: Keys.showCopyright)
+        s.copyrightText = defaults.string(forKey: Keys.copyrightText) ?? Company.copyright
+        settings = s
+    }
+
+    private func saveMetadataChoices() {
+        let defaults = UserDefaults.standard
+        defaults.set(settings.showLogo, forKey: Keys.showLogo)
+        defaults.set(settings.logoURL?.path ?? "", forKey: Keys.logoPath)
+        defaults.set(settings.showCopyright, forKey: Keys.showCopyright)
+        defaults.set(settings.copyrightText, forKey: Keys.copyrightText)
+    }
+
+    func chooseLogo() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.png, .pdf, .svg, .tiff, .jpeg, .heic]
+        panel.message = "Choose a logo. A PNG with transparency, a PDF or an SVG works best."
+        if panel.runModal() == .OK, let url = panel.url {
+            settings.logoURL = url
+            settings.showLogo = true
+        }
+    }
+
     var hasModel: Bool { model != nil }
     var isExporting: Bool { exportProgress != nil }
 
@@ -68,9 +104,13 @@ final class AnimateModel: ObservableObject {
     }
 
     private func settingsChanged(from old: ExportSettings) {
+        if old.showLogo != settings.showLogo || old.logoURL != settings.logoURL
+            || old.showCopyright != settings.showCopyright || old.copyrightText != settings.copyrightText {
+            saveMetadataChoices()
+        }
         if old.zUp != settings.zUp, let url = sourceURL {
             open(url)
-        } else if old.motionPath != settings.motionPath || old.background != settings.background || old.loop != settings.loop {
+        } else if old != settings {
             previewRenderer?.apply(settings)
             refreshPreview()
         }

@@ -57,10 +57,24 @@ public struct ExportSettings: Codable, Equatable, Sendable {
     /// Loop on: the clip ends where it starts, so it can repeat seamlessly (cyclic paths repeat,
     /// the others play forward and back). Loop off: the path plays once, start to end.
     public var loop: Bool = true
+    /// Metadata: a logo in the lower right corner of every frame.
+    public var showLogo: Bool = false
+    public var logoURL: URL?
+    /// Metadata: a copyright line in the lower left corner of every frame, also written into
+    /// the movie's copyright field.
+    public var showCopyright: Bool = false
+    public var copyrightText: String = ""
     /// Turn the model upright for files exported Z-up (rotates -90° about X).
     public var zUp: Bool = false
 
     public static let frameRates = [30, 60]
+
+    /// True when something is drawn over the rendered frames.
+    public var hasOverlay: Bool { logoIsShown || copyrightIsShown }
+    public var logoIsShown: Bool { showLogo && logoURL != nil }
+    public var copyrightIsShown: Bool {
+        showCopyright && !copyrightText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
     public static let durationRange: ClosedRange<Double> = 3...60
 
     public init() {}
@@ -89,6 +103,42 @@ public struct ExportSettings: Codable, Equatable, Sendable {
 
     public func pathTime(ofFrame index: Int) -> Double {
         pathTime(atClipFraction: clipFraction(ofFrame: index))
+    }
+}
+
+/// Where the logo and the copyright line sit in a frame. Sizes scale with the frame height, so
+/// the 4K movie, the 1080p movie and the preview look the same. Coordinates have their origin
+/// in the lower left corner.
+public enum OverlayLayout {
+    /// Distance from the frame's edges, as a fraction of the frame height.
+    public static let marginFraction = 0.04
+    /// Logo height as a fraction of the frame height; very wide logos are limited in width.
+    public static let logoHeightFraction = 0.08
+    public static let logoMaxWidthFraction = 0.3
+    /// Copyright text size as a fraction of the frame height.
+    public static let textSizeFraction = 0.022
+
+    public struct Box: Equatable, Sendable {
+        public var x, y, width, height: Double
+    }
+
+    /// The logo's box in the lower right corner, keeping its aspect ratio (width / height).
+    public static func logoBox(frameWidth: Int, frameHeight: Int, logoAspect: Double) -> Box {
+        let w = Double(frameWidth), h = Double(frameHeight)
+        let margin = h * marginFraction
+        var height = h * logoHeightFraction
+        var width = height * max(logoAspect, 0.01)
+        if width > w * logoMaxWidthFraction {
+            width = w * logoMaxWidthFraction
+            height = width / max(logoAspect, 0.01)
+        }
+        return Box(x: w - margin - width, y: margin, width: width, height: height)
+    }
+
+    /// Font size and baseline start of the copyright line in the lower left corner.
+    public static func copyrightOrigin(frameHeight: Int) -> (x: Double, y: Double, fontSize: Double) {
+        let h = Double(frameHeight)
+        return (h * marginFraction, h * marginFraction, h * textSizeFraction)
     }
 }
 

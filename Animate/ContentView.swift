@@ -162,6 +162,27 @@ struct SettingsPane: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                Section("Metadata") {
+                    Toggle("Logo", isOn: $model.settings.showLogo)
+                    if model.settings.showLogo {
+                        LabeledContent("Logo file") {
+                            HStack {
+                                Text(model.settings.logoURL?.lastPathComponent ?? "None")
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .foregroundStyle(.secondary)
+                                Button("Choose…") { model.chooseLogo() }
+                            }
+                        }
+                    }
+                    Toggle("Copyright", isOn: $model.settings.showCopyright)
+                    if model.settings.showCopyright {
+                        TextField("Copyright text", text: $model.settings.copyrightText)
+                    }
+                    Text("The logo sits in the lower right corner and the copyright in the lower left. The copyright is also written into the movie's file info.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 Section("Output") {
                     Picker("Format", selection: $model.settings.format) {
                         ForEach(OutputFormat.allCases) { Text($0.title).tag($0) }
