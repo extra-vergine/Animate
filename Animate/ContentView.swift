@@ -152,13 +152,15 @@ struct SettingsPane: View {
                         Text("None").tag(URL?.none)
                         let builtIn = MusicLibrary.builtInTracks()
                         if !builtIn.isEmpty {
-                            Divider()
-                            ForEach(builtIn) { Text($0.title).tag(URL?.some($0.url)) }
+                            Section("Built-in") {
+                                ForEach(builtIn) { Text($0.title).tag(URL?.some($0.url)) }
+                            }
                         }
                         let folder = MusicLibrary.folderTracks()
                         if !folder.isEmpty {
-                            Divider()
-                            ForEach(folder) { Text($0.title).tag(URL?.some($0.url)) }
+                            Section("Music folder") {
+                                ForEach(folder) { Text($0.title).tag(URL?.some($0.url)) }
+                            }
                         }
                         if let url = model.settings.musicURL,
                            !(builtIn + folder).contains(where: { $0.url == url }) {
