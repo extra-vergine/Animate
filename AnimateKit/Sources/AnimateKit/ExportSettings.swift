@@ -108,6 +108,32 @@ public struct ExportSettings: Codable, Equatable, Sendable {
 
     public init() {}
 
+    /// Reads saved settings value by value: one that is missing or no longer valid (saved by an
+    /// older or newer version of the app) gets its standard value, and the others are kept.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ standard: T) -> T {
+            (try? values.decode(T.self, forKey: key)) ?? standard
+        }
+        let standard = ExportSettings()
+        duration = min(max(read(.duration, standard.duration), Self.durationRange.lowerBound), Self.durationRange.upperBound)
+        let savedFrameRate = read(.frameRate, standard.frameRate)
+        frameRate = Self.frameRates.contains(savedFrameRate) ? savedFrameRate : standard.frameRate
+        motionPath = read(.motionPath, standard.motionPath)
+        format = read(.format, standard.format)
+        musicURL = try? values.decode(URL.self, forKey: .musicURL)
+        musicFadeOut = read(.musicFadeOut, standard.musicFadeOut)
+        background = read(.background, standard.background)
+        transparentBackground = read(.transparentBackground, standard.transparentBackground)
+        container = read(.container, standard.container)
+        loop = read(.loop, standard.loop)
+        showLogo = read(.showLogo, standard.showLogo)
+        logoURL = try? values.decode(URL.self, forKey: .logoURL)
+        showCopyright = read(.showCopyright, standard.showCopyright)
+        copyrightText = read(.copyrightText, standard.copyrightText)
+        zUp = read(.zUp, standard.zUp)
+    }
+
     /// Number of frames to render; at least two so t runs from 0 to 1.
     public var frameCount: Int { max(2, Int((duration * Double(frameRate)).rounded())) }
 

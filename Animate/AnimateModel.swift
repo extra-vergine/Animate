@@ -36,14 +36,26 @@ final class AnimateModel: ObservableObject {
 
     static let previewSize = (width: 1280, height: 720)
 
-    /// The metadata choices are remembered between launches.
+    /// All export settings are remembered between launches, as JSON under `settings`. The other
+    /// keys are from versions that remembered only the metadata choices.
     private enum Keys {
+        static let settings = "exportSettings"
         static let showLogo = "showLogo", logoPath = "logoPath"
         static let showCopyright = "showCopyright", copyrightText = "copyrightText"
     }
 
     init() {
+        settings = Self.savedSettings()
+    }
+
+    private static func savedSettings() -> ExportSettings {
         let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: Keys.settings),
+           var s = try? JSONDecoder().decode(ExportSettings.self, from: data) {
+            s.musicURL = s.musicURL.flatMap(MusicLibrary.findAgain)
+            if s.copyrightText.isEmpty { s.copyrightText = Company.copyright }
+            return s
+        }
         var s = ExportSettings()
         s.showLogo = defaults.bool(forKey: Keys.showLogo)
         if let path = defaults.string(forKey: Keys.logoPath), !path.isEmpty {
@@ -51,15 +63,15 @@ final class AnimateModel: ObservableObject {
         }
         s.showCopyright = defaults.bool(forKey: Keys.showCopyright)
         s.copyrightText = defaults.string(forKey: Keys.copyrightText) ?? Company.copyright
-        settings = s
+        return s
     }
 
-    private func saveMetadataChoices() {
-        let defaults = UserDefaults.standard
-        defaults.set(settings.showLogo, forKey: Keys.showLogo)
-        defaults.set(settings.logoURL?.path ?? "", forKey: Keys.logoPath)
-        defaults.set(settings.showCopyright, forKey: Keys.showCopyright)
-        defaults.set(settings.copyrightText, forKey: Keys.copyrightText)
+    private func saveSettings() {
+        var s = settings
+        // The app's own copyright line is saved as empty, so it follows the app when the year changes.
+        if s.copyrightText == Company.copyright { s.copyrightText = "" }
+        guard let data = try? JSONEncoder().encode(s) else { return }
+        UserDefaults.standard.set(data, forKey: Keys.settings)
     }
 
     func chooseLogo() {
@@ -109,10 +121,7 @@ final class AnimateModel: ObservableObject {
     }
 
     private func settingsChanged(from old: ExportSettings) {
-        if old.showLogo != settings.showLogo || old.logoURL != settings.logoURL
-            || old.showCopyright != settings.showCopyright || old.copyrightText != settings.copyrightText {
-            saveMetadataChoices()
-        }
+        if old != settings { saveSettings() }
         if old.zUp != settings.zUp, let url = sourceURL {
             open(url)
         } else if old != settings {
