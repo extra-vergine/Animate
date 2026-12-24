@@ -21,6 +21,8 @@ final class AnimateModel: ObservableObject {
     }
     @Published private(set) var isPlaying = false
     @Published private(set) var exportProgress: Double?
+    /// True from Cancel until the export has ended and its unfinished movie is deleted.
+    @Published private(set) var isStoppingExport = false
     @Published private(set) var lastExport: URL?
     @Published var errorMessage: String?
 
@@ -29,6 +31,7 @@ final class AnimateModel: ObservableObject {
     private var isRenderingPreview = false
     private var previewPending = false
     private var exporter: VideoExporter?
+    private var exportTask: Task<Void, Never>?
     private var playTask: Task<Void, Never>?
 
     static let previewSize = (width: 1280, height: 720)
@@ -71,6 +74,8 @@ final class AnimateModel: ObservableObject {
 
     var hasModel: Bool { model != nil }
     var isExporting: Bool { exportProgress != nil }
+    /// True while an export runs that nobody has stopped yet; closing the window or quitting asks first.
+    var exportNeedsConfirmation: Bool { isExporting && !isStoppingExport }
 
     // MARK: Opening
 
@@ -182,9 +187,11 @@ final class AnimateModel: ObservableObject {
         exportProgress = 0
         lastExport = nil
         let settings = settings
-        Task {
+        exportTask = Task {
             defer {
                 exportProgress = nil
+                isStoppingExport = false
+                exportTask = nil
                 self.exporter = nil
             }
             do {
@@ -202,6 +209,13 @@ final class AnimateModel: ObservableObject {
     }
 
     func cancelExport() {
-        exporter?.cancel()
+        guard let exporter else { return }
+        isStoppingExport = true
+        exporter.cancel()
+    }
+
+    /// Returns once no export is running any more, including the cleanup of its unfinished movie.
+    func waitForExportToEnd() async {
+        await exportTask?.value
     }
 }

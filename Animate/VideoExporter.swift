@@ -54,6 +54,7 @@ final class VideoExporter {
             for index in 0..<total {
                 if isCancelled { throw CancellationError() }
                 while !video.isReadyForMoreMediaData {
+                    if isCancelled { throw CancellationError() }
                     try await Task.sleep(for: .milliseconds(5))
                 }
                 guard let pool = adaptor.pixelBufferPool else { throw writer.error ?? ExportError.writer }
