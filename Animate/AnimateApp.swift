@@ -38,7 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
-    /// Quitting during an export asks first, then waits until the unfinished movie is deleted.
+    /// Waits until a stopped export has deleted its unfinished movie before the app quits.
+    /// The window asks first (see ContentView); the alert here is for a quit that the window did not ask about.
     /// The export keeps running while the question is open, so it may have ended by the time of the answer.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let model = AnimateModel.shared
