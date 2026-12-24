@@ -30,8 +30,8 @@ swift test
   "Transparent background" on (HEVC only), the movie is always a .mov, because only .mov keeps HEVC's
   transparency.
 - Metadata: a Logo switch (pick a PNG, PDF or SVG; it sits in the lower right corner) and a Copyright
-  switch with its text (lower left corner, also written into the movie's copyright field). Both choices are
-  remembered between launches.
+  switch with its text (lower left corner, also written into the movie's copyright field).
+- Animate opens with the settings you used last. If the music file is gone, Track goes back to None.
 - The preview on the left renders with the same renderer as the export; drag the slider or press Play.
 - Export Movie… (⌘E) asks where to save, renders every frame and shows the movie in Finder.
 
