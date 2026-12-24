@@ -38,6 +38,13 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        // Shown on closing the window and on quitting. AppDelegate then waits for the export to clean up.
+        .dismissalConfirmationDialog("Stop the export?", shouldPresent: model.exportNeedsConfirmation) {
+            Button("Stop Export", role: .destructive) { model.cancelExport() }
+            Button("Keep Exporting", role: .cancel) {}
+        } message: {
+            Text("If you close Animate now, the export stops and the unfinished movie is deleted.")
+        }
         .navigationTitle(model.sourceURL?.lastPathComponent ?? "Animate")
     }
 }
