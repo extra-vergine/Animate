@@ -194,6 +194,16 @@ final class ContainerTests: XCTestCase {
         XCTAssertEqual(s.effectiveContainer, .mp4)
     }
 
+    func testBitRates() {
+        XCTAssertEqual(OutputFormat.hevc4K.bitRate(frameRate: 30), 45_000_000)
+        XCTAssertEqual(OutputFormat.hevc4K.bitRate(frameRate: 60), 67_500_000)
+        XCTAssertEqual(OutputFormat.h264HD.bitRate(frameRate: 30), 14_000_000)
+        XCTAssertEqual(OutputFormat.h264HD.bitRate(frameRate: 60), 21_000_000)
+        // 1080p HEVC aims for half the size of 1080p H.264.
+        XCTAssertEqual(OutputFormat.hevc1080p.bitRate(frameRate: 30), 7_000_000)
+        XCTAssertEqual(OutputFormat.hevc1080p.bitRate(frameRate: 60), 10_500_000)
+    }
+
     func testTransparentHEVCAlwaysGoesIntoAMov() {
         var s = ExportSettings()
         s.container = .mp4
