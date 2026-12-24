@@ -24,7 +24,12 @@ public enum OutputFormat: String, CaseIterable, Identifiable, Codable, Sendable 
 
     /// Average bit rate in bits per second; 60 fps gets half as much again.
     public func bitRate(frameRate: Int) -> Int {
-        let base = self == .hevc4K ? 45_000_000 : 14_000_000
+        let base = switch self {
+        case .hevc4K: 45_000_000
+        // HEVC needs about half of H.264's data for a similar picture.
+        case .hevc1080p: 7_000_000
+        case .h264HD: 14_000_000
+        }
         return frameRate > 30 ? base * 3 / 2 : base
     }
 }
