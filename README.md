@@ -35,6 +35,22 @@ swift test
 - The preview on the left renders with the same renderer as the export; drag the slider or press Play.
 - Export Movie… (⌘E) asks where to save, renders every frame and shows the movie in Finder.
 
+## Built-in music
+
+The files in `Animate/Resources/Music` are listed in the Track menu under Built-in, by file name. To add or replace
+a track, change the files there and this table.
+
+| Track | Composer | Source | License |
+|---|---|---|---|
+| Infinite Wonder | Kevin MacLeod | FreePD.com | CC0 1.0 |
+| Inventing Flight | Bryan Teoh | FreePD.com | CC0 1.0 |
+| Patron Saint of Heists | Bryan Teoh | FreePD.com | CC0 1.0 |
+
+FreePD.com closed in 2025; the files come from the copy at https://github.com/SoundSafari/cc0-1.0-music. Its FAQ
+([copy](https://a.ocv.me/pub/stuff/music/freepd/README.md)) allows use in software, including apps that make movies.
+Each file is the first 62 seconds of the track (a movie is at most 60), set to about -16 LUFS so the tracks are
+equally loud. The 2 seconds of silence at the start of Infinite Wonder are removed.
+
 ## Building on the Mac
 
 From Terminal, in the repo folder, the same commands as in every Capricorn Labs app:
